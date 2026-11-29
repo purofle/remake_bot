@@ -15,14 +15,14 @@ import java.io.File
 /**
  * Parse BiliBili Video
  * @param text the message text. Only a message that is nothing but a video id (`av...`, `BV...`), or
- *   one holding a bilibili.com video link or a `b23.tv` link is parsed. An id inside other text is
+ *   one holding a bilibili.com video link or a BiliBili short link is parsed. An id inside other text is
  *   ignored, chat like "av1 编码" would otherwise trigger it.
  */
 class BiliBiliParser(override val text: String) : TextMediaParser {
 
     override fun extractUrlOrNull(): String? =
         findVideoId()?.let { "https://www.bilibili.com/video/$it" }
-            ?: B23_URL_REGEX.find(text)?.value
+            ?: SHORT_URL_REGEX.find(text)?.value
 
     override fun supports(): Boolean = extractUrlOrNull() != null
 
@@ -69,11 +69,11 @@ class BiliBiliParser(override val text: String) : TextMediaParser {
     private fun findVideoId(): String? =
         (STANDALONE_ID_REGEX.find(text) ?: VIDEO_URL_REGEX.find(text))?.groupValues?.get(1)
 
-    /** A video id in [text] wins over a `b23.tv` link, which costs a request to resolve. */
+    /** A video id in [text] wins over a short link, which costs a request to resolve. */
     private suspend fun resolveVideoId(): VideoId {
         findVideoId()?.let { return toVideoId(it) }
 
-        val url = B23_URL_REGEX.find(text)?.value ?: error("Invalid b23.tv URL: $text")
+        val url = SHORT_URL_REGEX.find(text)?.value ?: error("Invalid BiliBili short URL: $text")
 
         val resolvedUrl = HttpRequest.resolveUrl(url)
         return VIDEO_URL_REGEX.matchAt(resolvedUrl, 0)?.groupValues?.get(1)?.let { toVideoId(it) }
@@ -88,7 +88,7 @@ class BiliBiliParser(override val text: String) : TextMediaParser {
 
         private val VIDEO_URL_REGEX = Regex("""https?://(?:www\.|m\.)?bilibili\.com/video/($VIDEO_ID)""")
 
-        private val B23_URL_REGEX = Regex("""https?://b23\.tv/\w+""")
+        private val SHORT_URL_REGEX = Regex("""https?://(?:b23\.tv|bili2233\.cn)/\w+""")
 
         private val logger = KotlinLogging.logger("BiliBiliParser")
 
